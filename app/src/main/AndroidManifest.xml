@@ -18,6 +18,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.gallery.AssetDetailActivity"
+            android:exported="false"
+            android:label="@string/detail_screen_title" />
+
     </application>
 
 </manifest>

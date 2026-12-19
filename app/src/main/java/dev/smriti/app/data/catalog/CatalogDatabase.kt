@@ -88,6 +88,27 @@ internal class CatalogDatabase(context: Context) : SQLiteOpenHelper(
             "assets", null, "sha256 = ?", arrayOf(sha256), null, null, null, "1",
         ).use { cursor -> if (cursor.moveToFirst()) cursor.toAsset() else null }
 
+    /** Non-hidden catalog assets ordered newest-first for gallery display. */
+    fun listVisibleAssets(limit: Int = 200): List<AssetRecord> {
+        val safeLimit = limit.coerceAtLeast(1)
+        val rows = ArrayList<AssetRecord>()
+        readableDatabase.query(
+            "assets",
+            null,
+            "hidden = 0",
+            null,
+            null,
+            null,
+            "taken_at_utc DESC, created_at_utc DESC",
+            safeLimit.toString(),
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                rows.add(cursor.toAsset())
+            }
+        }
+        return rows
+    }
+
     fun hasVerifiedOriginal(assetId: String): Boolean =
         readableDatabase.query(
             "channel_messages", arrayOf("id"),

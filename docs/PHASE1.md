@@ -55,6 +55,16 @@ the login spike so M4–M6 plug into tested code:
 - [ ] Download both back on a fresh path and confirm both open cleanly and match file sizes.
 - [ ] Confirm uploads obey pacing and recover cleanly from `FLOOD_WAIT` / interrupted network.
 
+### M4 Gallery UI skeleton (no `api_id` / Telegram login required)
+
+- [x] Views/`RecyclerView` 3-column gallery grid skeleton bound to `AssetRecord` (`dev.smriti.app.data.catalog`) with soft-hide filtering and newest-first ordering.
+- [x] Honest `Loading`, `Empty`, `Error` (with retry), and `Content` states (loads local SQLite catalog on a background thread).
+- [x] Asset detail placeholder screen (`AssetDetailActivity`) and local metadata search placeholder (face/name search deferred to Phase 5, PC-only).
+- [x] Accessibility labels / live regions / headings across grid items, states, search, and detail navigation.
+- [x] JVM unit tests for gallery model, formatting, filtering, and state transitions (`testDebugUnitTest`).
+
+*Status note:* The UI skeleton is implemented and does not fake Telegram login or sample personal data. The real one-photo upload/download round-trip checkboxes above remain open until M2 (TDLib login) and M3 (identity split) are completed.
+
 *Exit criteria:* Both messages exist in their respective channels, captions parse cleanly, and downloaded display & original files open without corruption.
 
 ## M5. SHA-256 manifest

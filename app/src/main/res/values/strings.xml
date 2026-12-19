@@ -1,5 +1,31 @@
 <resources>
     <string name="app_name">Smriti</string>
-    <string name="hello_smriti">Hello, Smriti</string>
-    <string name="spike_status">Phase 1 spike scaffold ready for TDLib integration.</string>
+    <string name="gallery_title">Smriti Gallery</string>
+    <string name="gallery_grid_content_description">Gallery grid of catalog items</string>
+    <string name="gallery_loading_content_description">Loading catalog</string>
+    <string name="gallery_loading_message">Loading local catalog…</string>
+    <string name="gallery_empty_title">No catalog items yet</string>
+    <string name="gallery_empty_message">Gallery skeleton is ready. Vault sync awaits TDLib login and identity split (M2–M3).</string>
+    <string name="gallery_error_title">Could not load gallery</string>
+    <string name="gallery_retry">Retry</string>
+    <string name="gallery_retry_content_description">Retry loading local catalog</string>
+    <string name="gallery_search_empty_message">No catalog items match your filter.</string>
+
+    <string name="search_placeholder_hint">Search filename, type, date…</string>
+    <string name="search_placeholder_note">Placeholder filter only — face and name search arrive in a later phase (PC-only).</string>
+    <string name="search_placeholder_content_description">Search gallery placeholder. Face and name search are not yet available.</string>
+
+    <string name="asset_kind_photo">PHOTO</string>
+    <string name="asset_kind_video">VIDEO</string>
+
+    <string name="detail_screen_title">Asset Details</string>
+    <string name="detail_back_content_description">Navigate back to gallery</string>
+    <string name="detail_preview_placeholder_description">Media preview placeholder</string>
+    <string name="detail_preview_placeholder_text">Display copy preview and original download arrive after TDLib round-trip (M4).</string>
+    <string name="detail_unknown">unknown</string>
+    <string name="detail_mime_format">Type: %1$s</string>
+    <string name="detail_size_format">Size: %1$s</string>
+    <string name="detail_dimensions_format">Dimensions: %1$s</string>
+    <string name="detail_taken_at_format">Taken: %1$s</string>
+    <string name="detail_sha_format">SHA-256 prefix: %1$s</string>
 </resources>
