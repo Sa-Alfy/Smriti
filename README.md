@@ -14,18 +14,24 @@ Smriti keeps your originals exact and undamaged while giving you a fast, browsab
 - Telegram is the drive/gallery layer — never the only copy (home PC + MEGA remain canonical)
 - Search by face and name (planned for a later phase)
 
-See [docs/PLAN.md](docs/PLAN.md) for the full architecture and identity split design.
+## Architecture
+
+- **[docs/DESIGN.md](docs/DESIGN.md)** — authoritative full architecture (TDLib/MTProto client, identity split, vault channels, SHA-256 manifest, SQLite catalog + journal + snapshots, durable queue, canonical PC + MEGA copies, PC-only face search, failure modes, and Phase 1 exit criteria).
+- **[docs/PLAN.md](docs/PLAN.md)** — short executive summary.
+- **[docs/PHASE1.md](docs/PHASE1.md)** — Phase 1 spike checklist aligned with `M1`–`M7`.
 
 ## Phase 1 status
 
-In progress on branch `smriti-setup` — see [docs/PHASE1.md](docs/PHASE1.md) for the checklist:
+In progress on branch `smriti-setup` — see [docs/PHASE1.md](docs/PHASE1.md) for the checklist (`M1`–`M7`):
 
-- [x] Minimal Android Kotlin Views scaffold (`dev.smriti.app`)
-- [x] GitHub Actions CI building debug APK (`smriti-debug-apk`)
-- [ ] TDLib login spike (requires local `api_id` / `api_hash`, never committed)
-- [ ] Identity split verification (owner account vs. post-only uploader account)
-- [ ] Upload / download test (original document + 1600px display copy)
-- [ ] SHA-256 manifest end-to-end verification
+- [x] M1: Minimal Android Kotlin Views scaffold (`dev.smriti.app`) & package placeholders
+- [x] M1: GitHub Actions CI building debug APK (`smriti-debug-apk`)
+- [ ] M2: TDLib login spike (requires local `api_id` / `api_hash`, never committed)
+- [ ] M3: Identity split verification (owner account vs. post-only uploader account)
+- [ ] M4: Upload / download test (original document + 1600px display copy)
+- [ ] M5: SHA-256 manifest & quarantine verification
+- [ ] M6: Resume & `FLOOD_WAIT` backoff test
+- [ ] M7: Restore drill across Telegram, Home PC, and MEGA
 
 ## Build instructions
 
