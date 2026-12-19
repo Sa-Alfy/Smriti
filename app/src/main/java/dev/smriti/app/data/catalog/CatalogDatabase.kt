@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import dev.smriti.app.domain.DownloadJobSnapshot
 import dev.smriti.app.domain.QueueState
 import dev.smriti.app.domain.Sha256
 
@@ -31,6 +32,39 @@ internal data class UploadJob(
     val attemptCount: Int,
     val nextRetryAtUtc: Long?,
     val lastError: String?,
+)
+
+internal data class DownloadJob(
+    val jobId: String,
+    val assetId: String,
+    val chatId: Long,
+    val messageId: Long,
+    val targetPath: String,
+    val expectedSha256: String,
+    val expectedBytes: Long?,
+    val state: QueueState,
+    val attemptCount: Int,
+    val nextRetryAtUtc: Long?,
+    val lastError: String?,
+) {
+    fun toSnapshot(): DownloadJobSnapshot = DownloadJobSnapshot(
+        jobId = jobId,
+        state = state,
+        attemptCount = attemptCount,
+        nextRetryAtUtc = nextRetryAtUtc,
+        lastError = lastError,
+        expectedSha256 = expectedSha256,
+        expectedBytes = expectedBytes,
+        targetPath = targetPath,
+    )
+}
+
+internal data class ChannelMessageRef(
+    val assetId: String,
+    val channelKey: String,
+    val chatId: Long,
+    val messageId: Long,
+    val kind: String,
 )
 
 /**
@@ -88,18 +122,31 @@ internal class CatalogDatabase(context: Context) : SQLiteOpenHelper(
             "assets", null, "sha256 = ?", arrayOf(sha256), null, null, null, "1",
         ).use { cursor -> if (cursor.moveToFirst()) cursor.toAsset() else null }
 
+    fun findAssetById(assetId: String): AssetRecord? =
+        readableDatabase.query(
+            "assets", null, "asset_id = ?", arrayOf(assetId), null, null, null, "1",
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.toAsset() else null }
+
     /** Non-hidden catalog assets ordered newest-first for gallery display. */
-    fun listVisibleAssets(limit: Int = 200): List<AssetRecord> {
+    fun listVisibleAssets(limit: Int = 200): List<AssetRecord> =
+        searchVisibleAssets("", limit)
+
+    /**
+     * Real SQLite search over non-hidden catalog assets (name, date, mime type,
+     * and SHA-256 prefix for hex tokens).
+     */
+    fun searchVisibleAssets(query: String, limit: Int = 200): List<AssetRecord> {
         val safeLimit = limit.coerceAtLeast(1)
+        val compiled = CatalogSearchQuery.build(query)
         val rows = ArrayList<AssetRecord>()
         readableDatabase.query(
             "assets",
             null,
-            "hidden = 0",
+            compiled.selection,
+            compiled.selectionArgs,
             null,
             null,
-            null,
-            "taken_at_utc DESC, created_at_utc DESC",
+            compiled.orderBy,
             safeLimit.toString(),
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -107,6 +154,51 @@ internal class CatalogDatabase(context: Context) : SQLiteOpenHelper(
             }
         }
         return rows
+    }
+
+    /** Returns ordered visible asset IDs matching [query] for one-by-one viewer navigation. */
+    fun listVisibleAssetIds(query: String = "", limit: Int = 1_000): List<String> {
+        val safeLimit = limit.coerceAtLeast(1)
+        val compiled = CatalogSearchQuery.build(query)
+        val ids = ArrayList<String>()
+        readableDatabase.query(
+            "assets",
+            arrayOf("asset_id"),
+            compiled.selection,
+            compiled.selectionArgs,
+            null,
+            null,
+            compiled.orderBy,
+            safeLimit.toString(),
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                ids.add(cursor.getString(0))
+            }
+        }
+        return ids
+    }
+
+    fun findChannelMessage(
+        assetId: String,
+        channelKey: String,
+        kind: String,
+    ): ChannelMessageRef? = readableDatabase.query(
+        "channel_messages",
+        arrayOf("asset_id", "channel_key", "chat_id", "message_id", "kind"),
+        "asset_id = ? AND channel_key = ? AND kind = ?",
+        arrayOf(assetId, channelKey, kind),
+        null,
+        null,
+        null,
+        "1",
+    ).use { cursor ->
+        if (!cursor.moveToFirst()) null else ChannelMessageRef(
+            assetId = cursor.getString(0),
+            channelKey = cursor.getString(1),
+            chatId = cursor.getLong(2),
+            messageId = cursor.getLong(3),
+            kind = cursor.getString(4),
+        )
     }
 
     fun hasVerifiedOriginal(assetId: String): Boolean =
@@ -225,6 +317,118 @@ internal class CatalogDatabase(context: Context) : SQLiteOpenHelper(
         )
     }
 
+    /**
+     * Enqueues a single-asset download job. Returns false if an active or
+     * already-completed job exists for the same [assetId] and [targetPath].
+     */
+    fun enqueueDownload(
+        jobId: String,
+        assetId: String,
+        chatId: Long,
+        messageId: Long,
+        targetPath: String,
+        expectedSha256: String,
+        expectedBytes: Long?,
+        nowUtc: Long,
+    ): Boolean {
+        require(Sha256.isValid(expectedSha256)) { "expectedSha256 must be 64 lowercase hex chars" }
+        val existingActive = readableDatabase.query(
+            "download_queue",
+            arrayOf("job_id"),
+            "asset_id = ? AND target_path = ? AND state IN ('PENDING', 'DOWNLOADING', 'VERIFYING', 'WAITING_RETRY', 'DONE')",
+            arrayOf(assetId, targetPath),
+            null,
+            null,
+            "updated_at_utc DESC",
+            "1",
+        ).use { it.moveToFirst() }
+        if (existingActive) return false
+
+        val values = ContentValues().apply {
+            put("job_id", jobId)
+            put("asset_id", assetId)
+            put("chat_id", chatId)
+            put("message_id", messageId)
+            put("target_path", targetPath)
+            put("expected_sha256", expectedSha256)
+            put("expected_bytes", expectedBytes)
+            put("state", QueueState.PENDING.name)
+            put("attempt_count", 0)
+            put("created_at_utc", nowUtc)
+            put("updated_at_utc", nowUtc)
+        }
+        val rowId = writableDatabase.insertWithOnConflict(
+            "download_queue", null, values, SQLiteDatabase.CONFLICT_IGNORE,
+        )
+        return rowId != -1L
+    }
+
+    fun findLatestDownloadForAsset(assetId: String): DownloadJob? =
+        readableDatabase.query(
+            "download_queue",
+            null,
+            "asset_id = ?",
+            arrayOf(assetId),
+            null,
+            null,
+            "updated_at_utc DESC, rowid DESC",
+            "1",
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.toDownloadJob() else null }
+
+    /** Oldest due download job: PENDING, or WAITING_RETRY whose backoff has elapsed. */
+    fun nextDueDownload(nowUtc: Long): DownloadJob? =
+        readableDatabase.query(
+            "download_queue", null,
+            "state = 'PENDING' OR (state = 'WAITING_RETRY' AND " +
+                "(next_retry_at_utc IS NULL OR next_retry_at_utc <= ?))",
+            arrayOf(nowUtc.toString()), null, null, "updated_at_utc ASC", "1",
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.toDownloadJob() else null }
+
+    /**
+     * Persists a download queue transition. Illegal transitions throw.
+     */
+    fun transitionDownload(
+        jobId: String,
+        to: QueueState,
+        nowUtc: Long,
+        lastError: String? = null,
+        nextRetryAtUtc: Long? = null,
+    ) {
+        val db = writableDatabase
+        val current = db.query(
+            "download_queue", arrayOf("state", "attempt_count"),
+            "job_id = ?", arrayOf(jobId), null, null, null, "1",
+        ).use { cursor ->
+            check(cursor.moveToFirst()) { "unknown download job: $jobId" }
+            QueueState.fromName(cursor.getString(0)) to cursor.getInt(1)
+        }
+        check(current.first.canTransitionTo(to)) {
+            "illegal download transition ${current.first} -> $to"
+        }
+        val values = ContentValues().apply {
+            put("state", to.name)
+            put("updated_at_utc", nowUtc)
+            put("last_error", lastError)
+            put("next_retry_at_utc", if (to == QueueState.WAITING_RETRY) nextRetryAtUtc else null)
+            if (to == QueueState.WAITING_RETRY || to == QueueState.QUARANTINED) {
+                put("attempt_count", current.second + 1)
+            }
+        }
+        db.update("download_queue", values, "job_id = ?", arrayOf(jobId))
+    }
+
+    /** Crash recovery: in-flight download jobs restart cleanly from PENDING. */
+    fun resetInFlightDownloads(nowUtc: Long): Int {
+        val values = ContentValues().apply {
+            put("state", QueueState.PENDING.name)
+            put("updated_at_utc", nowUtc)
+        }
+        return writableDatabase.update(
+            "download_queue", values,
+            "state IN ('DOWNLOADING', 'VERIFYING')", null,
+        )
+    }
+
     fun appendJournal(eventType: String, assetId: String?, payloadJson: String?, nowUtc: Long) {
         val values = ContentValues().apply {
             put("event_type", eventType)
@@ -254,6 +458,20 @@ internal class CatalogDatabase(context: Context) : SQLiteOpenHelper(
         localUri = getString(getColumnIndexOrThrow("local_uri")),
         kind = getString(getColumnIndexOrThrow("kind")),
         channelKey = getString(getColumnIndexOrThrow("channel_key")),
+        state = QueueState.fromName(getString(getColumnIndexOrThrow("state"))),
+        attemptCount = getInt(getColumnIndexOrThrow("attempt_count")),
+        nextRetryAtUtc = getLongOrNull("next_retry_at_utc"),
+        lastError = getStringOrNull("last_error"),
+    )
+
+    private fun Cursor.toDownloadJob(): DownloadJob = DownloadJob(
+        jobId = getString(getColumnIndexOrThrow("job_id")),
+        assetId = getString(getColumnIndexOrThrow("asset_id")),
+        chatId = getLong(getColumnIndexOrThrow("chat_id")),
+        messageId = getLong(getColumnIndexOrThrow("message_id")),
+        targetPath = getString(getColumnIndexOrThrow("target_path")),
+        expectedSha256 = getString(getColumnIndexOrThrow("expected_sha256")),
+        expectedBytes = getLongOrNull("expected_bytes"),
         state = QueueState.fromName(getString(getColumnIndexOrThrow("state"))),
         attemptCount = getInt(getColumnIndexOrThrow("attempt_count")),
         nextRetryAtUtc = getLongOrNull("next_retry_at_utc"),

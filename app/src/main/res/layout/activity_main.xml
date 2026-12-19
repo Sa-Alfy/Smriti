@@ -151,17 +151,30 @@
                 android:text="@string/gallery_retry" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/searchEmptyText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
+        <LinearLayout
+            android:id="@+id/searchEmptyContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:accessibilityLiveRegion="polite"
             android:gravity="center"
+            android:orientation="vertical"
             android:padding="24dp"
-            android:text="@string/gallery_search_empty_message"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:visibility="gone" />
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/searchEmptyText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+            <Button
+                android:id="@+id/clearSearchButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/gallery_search_clear" />
+        </LinearLayout>
     </FrameLayout>
 
 </LinearLayout>

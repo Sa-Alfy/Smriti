@@ -84,6 +84,25 @@ class GalleryUiStateTest {
     }
 
     @Test
+    fun filteredByCatalogPreservesFieldPrefixResultsAndReportsEmptySearch() {
+        val emptySearch = GalleryStateMapper.fromRecords(
+            records = emptyList(),
+            query = "type:video",
+            filteredByCatalog = true,
+        ) as GalleryUiState.Content
+        assertTrue(emptySearch.visibleItems.isEmpty())
+        assertTrue(emptySearch.isSearchEmpty)
+
+        val matched = GalleryStateMapper.fromRecords(
+            records = listOf(record("1", name = "clip.jpg")),
+            query = "sha:1",
+            filteredByCatalog = true,
+        ) as GalleryUiState.Content
+        assertEquals(listOf("1"), matched.visibleItems.map { it.assetId })
+        assertFalse(matched.isSearchEmpty)
+    }
+
+    @Test
     fun fromFailureUsesMessageOrSafeFallback() {
         assertEquals(
             GalleryUiState.Error("disk error"),

@@ -77,6 +77,16 @@ the login spike so M4–M6 plug into tested code:
 - [ ] Simulate a hash mismatch and verify the corrupt file is moved to `quarantine/` and logged without overwriting valid data.
 - [ ] Verify the manifest can be parsed to detect missing or corrupt entries during a restore drill.
 
+### M5 Download/View & Catalog Search (no `api_id` / Telegram login required)
+
+- [x] Durable `download_queue` operations in `CatalogDatabase` (enqueue with active-job dedupe, lookup latest by asset, `nextDueDownload`, validated state transitions, crash-recovery reset).
+- [x] Pre-display `.part` verification and quarantine logic (`DownloadVerifier.verifyFile` / `promoteOrQuarantine`): checks byte size and streaming SHA-256; moves mismatched/corrupt files to `quarantine/` without overwriting valid copies.
+- [x] Single-asset detail viewer (`AssetDetailActivity`) with one-by-one `Previous`/`Next` navigation bound to SQLite catalog order (`AssetViewerNavigator`), downsampled bitmap decoding for low-RAM devices, and UI states for `PENDING`, `DOWNLOADING`, `VERIFYING`, `WAITING_RETRY`/`FLOOD_WAIT`, `QUARANTINED`, `FAILED_PERMANENT`, and hash-verified `Ready`.
+- [x] Real parameterized SQLite catalog search (`CatalogSearchQuery` + `CatalogDatabase.searchVisibleAssets`) supporting filename, date, MIME type, SHA-256 prefix, and `name:`/`date:`/`type:`/`sha:`/`hash:` tokens with LIKE wildcard escaping, wired to `MainActivity` with distinct empty-catalog vs no-results + clear-search states (face/name search remains Phase 5, PC-only).
+- [x] JVM unit tests covering search query building/escaping, download verification/quarantine/retry/FLOOD_WAIT state mapping, and viewer navigation (`testDebugUnitTest`).
+
+*Status note:* Offline download-queue, hash-before-display verifier, single-asset viewer, and SQLite catalog search foundations are implemented with zero secrets or fake personal data. The live TDLib transfer and end-to-end device mismatch/restore checkboxes above remain open until M2 (TDLib login), M3 (identity split), and M4 (live round-trip) are completed.
+
 *Exit criteria:* Valid download matches SHA-256 byte-for-byte; simulated mismatch is quarantined and logged without corrupting valid copies.
 
 ## M6. Resume & `FLOOD_WAIT` test

@@ -17,12 +17,14 @@ import dev.smriti.app.ui.gallery.GalleryStateMapper
 import dev.smriti.app.ui.gallery.GalleryUiState
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Minimal Views/RecyclerView gallery skeleton bound to the local SQLite catalog.
+ * Views/RecyclerView gallery bound to the local SQLite catalog.
  *
- * Displays honest loading, empty, error, and content states without fake
- * Telegram login, credentials, or sample personal data.
+ * Uses real parameterized SQLite catalog search (filename, date, MIME type,
+ * and SHA-256 prefix) and passes the active query into [AssetDetailActivity]
+ * so one-by-one viewer navigation stays bound to catalog order.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -36,8 +38,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var emptyContainer: View
     private lateinit var errorContainer: View
     private lateinit var errorMessageText: TextView
+    private lateinit var searchEmptyContainer: View
     private lateinit var searchEmptyText: TextView
 
+    private val queryGeneration = AtomicInteger(0)
     private var currentState: GalleryUiState = GalleryUiState.Loading
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,29 +57,33 @@ class MainActivity : AppCompatActivity() {
         emptyContainer = findViewById(R.id.emptyContainer)
         errorContainer = findViewById(R.id.errorContainer)
         errorMessageText = findViewById(R.id.errorMessageText)
+        searchEmptyContainer = findViewById(R.id.searchEmptyContainer)
         searchEmptyText = findViewById(R.id.searchEmptyText)
 
         gridAdapter = GalleryGridAdapter { item ->
-            startActivity(AssetDetailActivity.createIntent(this, item))
+            val activeQuery = searchInput.text?.toString().orEmpty()
+            startActivity(AssetDetailActivity.createIntent(this, item, activeQuery))
         }
         recyclerView.layoutManager = GridLayoutManager(this, GRID_SPAN_COUNT)
         recyclerView.adapter = gridAdapter
 
         findViewById<Button>(R.id.retryButton).setOnClickListener {
-            loadCatalogAssets()
+            loadCatalogAssets(showLoading = true)
+        }
+        findViewById<Button>(R.id.clearSearchButton).setOnClickListener {
+            searchInput.setText("")
         }
 
         searchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
-                val query = s?.toString().orEmpty()
-                renderState(GalleryStateMapper.withQuery(currentState, query))
+                loadCatalogAssets(showLoading = false)
             }
         })
 
         renderState(GalleryUiState.Loading)
-        loadCatalogAssets()
+        loadCatalogAssets(showLoading = true)
     }
 
     override fun onDestroy() {
@@ -84,18 +92,25 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun loadCatalogAssets() {
-        renderState(GalleryUiState.Loading)
+    private fun loadCatalogAssets(showLoading: Boolean) {
+        val generation = queryGeneration.incrementAndGet()
         val activeQuery = searchInput.text?.toString().orEmpty()
+        if (showLoading) {
+            renderState(GalleryUiState.Loading)
+        }
         executor.execute {
             val nextState = try {
-                val records = catalogDatabase.listVisibleAssets()
-                GalleryStateMapper.fromRecords(records, query = activeQuery)
+                val records = catalogDatabase.searchVisibleAssets(activeQuery)
+                GalleryStateMapper.fromRecords(
+                    records = records,
+                    query = activeQuery,
+                    filteredByCatalog = true,
+                )
             } catch (error: Throwable) {
                 GalleryStateMapper.fromFailure(error)
             }
             runOnUiThread {
-                if (!isFinishing && !isDestroyed) {
+                if (!isFinishing && !isDestroyed && queryGeneration.get() == generation) {
                     renderState(nextState)
                 }
             }
@@ -108,7 +123,7 @@ class MainActivity : AppCompatActivity() {
         emptyContainer.visibility = View.GONE
         errorContainer.visibility = View.GONE
         recyclerView.visibility = View.GONE
-        searchEmptyText.visibility = View.GONE
+        searchEmptyContainer.visibility = View.GONE
 
         when (state) {
             GalleryUiState.Loading -> {
@@ -123,7 +138,11 @@ class MainActivity : AppCompatActivity() {
             }
             is GalleryUiState.Content -> {
                 if (state.isSearchEmpty) {
-                    searchEmptyText.visibility = View.VISIBLE
+                    searchEmptyText.text = getString(
+                        R.string.gallery_search_empty_message,
+                        state.query.trim(),
+                    )
+                    searchEmptyContainer.visibility = View.VISIBLE
                     gridAdapter.submitList(emptyList())
                 } else {
                     recyclerView.visibility = View.VISIBLE

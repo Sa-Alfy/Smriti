@@ -5,27 +5,49 @@
     <string name="gallery_loading_content_description">Loading catalog</string>
     <string name="gallery_loading_message">Loading local catalog…</string>
     <string name="gallery_empty_title">No catalog items yet</string>
-    <string name="gallery_empty_message">Gallery skeleton is ready. Vault sync awaits TDLib login and identity split (M2–M3).</string>
+    <string name="gallery_empty_message">Gallery is ready. Vault sync awaits TDLib login and identity split (M2–M3).</string>
     <string name="gallery_error_title">Could not load gallery</string>
     <string name="gallery_retry">Retry</string>
     <string name="gallery_retry_content_description">Retry loading local catalog</string>
-    <string name="gallery_search_empty_message">No catalog items match your filter.</string>
+    <string name="gallery_search_empty_message">No catalog items match "%1$s".</string>
+    <string name="gallery_search_clear">Clear search</string>
 
-    <string name="search_placeholder_hint">Search filename, type, date…</string>
-    <string name="search_placeholder_note">Placeholder filter only — face and name search arrive in a later phase (PC-only).</string>
-    <string name="search_placeholder_content_description">Search gallery placeholder. Face and name search are not yet available.</string>
+    <string name="search_placeholder_hint">Search name, date, type, or sha: prefix…</string>
+    <string name="search_placeholder_note">Searches local SQLite catalog (name:, date:, type:, sha:). Face/name search is Phase 5 (PC-only).</string>
+    <string name="search_placeholder_content_description">Search local catalog by filename, date, MIME type, or SHA-256 prefix.</string>
 
     <string name="asset_kind_photo">PHOTO</string>
     <string name="asset_kind_video">VIDEO</string>
 
     <string name="detail_screen_title">Asset Details</string>
     <string name="detail_back_content_description">Navigate back to gallery</string>
-    <string name="detail_preview_placeholder_description">Media preview placeholder</string>
-    <string name="detail_preview_placeholder_text">Display copy preview and original download arrive after TDLib round-trip (M4).</string>
+    <string name="detail_preview_placeholder_description">Media preview</string>
+    <string name="detail_preview_placeholder_text">Download and verify to view this item. Live TDLib transfer activates after M2–M3 login.</string>
+    <string name="detail_preview_verified_image_description">Verified image preview</string>
     <string name="detail_unknown">unknown</string>
     <string name="detail_mime_format">Type: %1$s</string>
     <string name="detail_size_format">Size: %1$s</string>
     <string name="detail_dimensions_format">Dimensions: %1$s</string>
     <string name="detail_taken_at_format">Taken: %1$s</string>
     <string name="detail_sha_format">SHA-256 prefix: %1$s</string>
+
+    <string name="detail_prev">Previous</string>
+    <string name="detail_next">Next</string>
+    <string name="detail_prev_content_description">Previous catalog item</string>
+    <string name="detail_next_content_description">Next catalog item</string>
+    <string name="detail_position_empty">0 of 0</string>
+
+    <string name="detail_download_action">Download &amp; Verify</string>
+    <string name="detail_retry_action">Retry Download</string>
+    <string name="detail_status_not_queued">Not downloaded locally yet.</string>
+    <string name="detail_status_no_remote_message">No vault channel message linked yet (awaiting M2–M4 sync).</string>
+    <string name="detail_status_pending">Queued for download &amp; SHA-256 verification.</string>
+    <string name="detail_status_downloading">Downloading to staged .part file…</string>
+    <string name="detail_status_verifying">Verifying SHA-256 integrity before display…</string>
+    <string name="detail_status_ready">Verified (SHA-256 %1$s match). Safe to view.</string>
+    <string name="detail_status_waiting_retry_due">Waiting retry (attempt %1$d). Ready to retry now.</string>
+    <string name="detail_status_waiting_retry_backoff">Waiting retry (attempt %1$d). Next dispatch at epoch %2$d ms.</string>
+    <string name="detail_status_flood_wait">Paused for FLOOD_WAIT (attempt %1$d). Next dispatch at epoch %2$d ms.</string>
+    <string name="detail_status_quarantined">Quarantined: %1$s. Existing valid files were not overwritten.</string>
+    <string name="detail_status_failed_permanent">Download failed permanently: %1$s</string>
 </resources>

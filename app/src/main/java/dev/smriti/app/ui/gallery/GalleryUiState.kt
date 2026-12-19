@@ -13,9 +13,10 @@ internal sealed interface GalleryUiState {
     data class Content(
         val items: List<GalleryAssetItem>,
         val query: String = "",
+        val filteredByCatalog: Boolean = false,
     ) : GalleryUiState {
         val visibleItems: List<GalleryAssetItem>
-            get() = GalleryAssetItem.filterByQuery(items, query)
+            get() = if (filteredByCatalog) items else GalleryAssetItem.filterByQuery(items, query)
 
         val isSearchEmpty: Boolean
             get() = query.isNotBlank() && visibleItems.isEmpty()
@@ -34,6 +35,7 @@ internal object GalleryStateMapper {
     fun fromRecords(
         records: List<AssetRecord>,
         query: String = "",
+        filteredByCatalog: Boolean = false,
     ): GalleryUiState {
         val visible = records
             .asSequence()
@@ -44,10 +46,13 @@ internal object GalleryStateMapper {
                     .thenBy { it.originalName.lowercase() },
             )
             .toList()
-        return if (visible.isEmpty()) {
-            GalleryUiState.Empty
-        } else {
-            GalleryUiState.Content(items = visible, query = query)
+        return when {
+            visible.isEmpty() && query.isBlank() -> GalleryUiState.Empty
+            else -> GalleryUiState.Content(
+                items = visible,
+                query = query,
+                filteredByCatalog = filteredByCatalog,
+            )
         }
     }
 
