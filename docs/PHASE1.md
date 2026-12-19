@@ -95,6 +95,16 @@ the login spike so M4–M6 plug into tested code:
 - [ ] Interrupt an in-flight upload/download (airplane mode or app kill) and verify clean resume/retry with no duplicate message.
 - [ ] Simulate a `FLOOD_WAIT` delay and verify queue dispatch pauses until `next_retry_at_utc` (exact wait + jitter, no busy-retry).
 
+### M6 offline prep (no `api_id` / Telegram login required)
+
+- [x] Pure transfer dispatch/resume policy (`TransferDispatchPolicy`) building on `QueueState`, `RetryPolicy`, and `FloodWaitPolicy`.
+- [x] Exact `FLOOD_WAIT` delay + bounded jitter pause (`DispatchDecision.Paused` until `next_retry_at_utc`, no busy-retry) and `MAX_ATTEMPTS` transition to `FAILED_PERMANENT`.
+- [x] Crash/interrupt recovery (`recoverInterrupted`) resetting in-flight states (`HASHING`, `UPLOADING`, `DOWNLOADING`, `VERIFYING`) to `PENDING` while preserving `idempotency_key`, `attempt_count`, active `FLOOD_WAIT` pauses, and terminal rows.
+- [x] Idempotency guard (`DispatchDecision.SkipDuplicate`) preventing duplicate dispatch of completed or in-flight keys.
+- [x] JVM unit tests simulating interrupt recovery, `FLOOD_WAIT` pause/resume, bounded jitter, FIFO ordering, and idempotency (`testDebugUnitTest`).
+
+*Status note:* Live TDLib interruption and `FLOOD_WAIT` verification checkboxes above remain open until M2 (TDLib login), M3 (identity split), and M4 (live round-trip) are completed.
+
 *Exit criteria:* Transfer resumes cleanly from persisted queue state with zero duplicate uploads and strictly obeys the backoff delay.
 
 ## M7. Restore drill
@@ -104,4 +114,21 @@ the login spike so M4–M6 plug into tested code:
 - [ ] Confirm `vault-index` contains the test manifest/snapshot record.
 - [ ] Verify byte-identical SHA-256 hashes across all three locations.
 
+### M7 offline prep (no `api_id` / Telegram login required)
+
+- [x] Restore-drill verifier and report model (`RestoreDrillVerifier`, `RestoreSource`, `RestoreSourceReport`, `RestoreDrillReport`) comparing an expected SHA-256 manifest bundle against restored entries from `Telegram`, `Home PC`, and `MEGA`.
+- [x] Detects all four failure kinds (`Missing`, `SizeMismatch`, `HashMismatch`, `Extra`) plus `vault-index` snapshot presence check.
+- [x] Clean-directory directory scanner (`verifyDirectory`) using streaming `Sha256.hash` and summary formatter.
+- [x] Step-by-step clean-directory runbook in [RESTORE-DRILL.md](RESTORE-DRILL.md) covering Telegram, Home PC, MEGA, and `vault-index` snapshot verification.
+- [x] JVM unit tests for passing three-source drill, missing snapshot, each failure kind, and on-disk directory verification (`testDebugUnitTest`).
+
+*Status note:* Live restore-drill checkboxes above remain open until real vault channels, TDLib login, and canonical backups are exercised.
+
 *Exit criteria:* All restored files match original SHA-256 hashes across Telegram, Home PC, and MEGA.
+
+## Phase 5 Face/Name Search Prep (PC-only, no biometrics on phone)
+
+- [x] Pure `PersonTag` domain model (`dev.smriti.app.domain.PersonTag`, `PersonTagSource`) mapping opaque display labels to `asset_id`s for future PC-only YuNet + SFace results.
+- [x] Safe `person:` / `name:` token parser (`PersonTagSearchParser`) extracting person-tag tokens while preserving existing `CatalogSearchQuery` SQLite behavior (`name:` continues matching `original_name` in Phase 1).
+- [x] Privacy invariants documented: no face recognition runs on Android, no embeddings/landmarks/bounding boxes/biometric templates are stored on the phone, and no personal photos/data are sent to helper AIs.
+- [x] JVM unit tests covering token parsing, empty/unknown handling, multi-token intersection, and unchanged `CatalogSearchQuery` behavior (`testDebugUnitTest`).

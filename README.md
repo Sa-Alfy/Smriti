@@ -28,10 +28,10 @@ In progress on branch `smriti-setup` — see [docs/PHASE1.md](docs/PHASE1.md) fo
 - [x] M1: GitHub Actions CI building debug APK (`smriti-debug-apk`)
 - [ ] M2: TDLib login spike (requires local `api_id` / `api_hash`, never committed)
 - [ ] M3: Identity split verification (owner account vs. post-only uploader account)
-- [ ] M4: Upload / download test (original document + 1600px display copy)
-- [ ] M5: SHA-256 manifest & quarantine verification
-- [ ] M6: Resume & `FLOOD_WAIT` backoff test
-- [ ] M7: Restore drill across Telegram, Home PC, and MEGA
+- [ ] M4: Upload / download test (original document + 1600px display copy; offline gallery UI skeleton ready)
+- [ ] M5: SHA-256 manifest & quarantine verification (offline verifier + catalog search ready)
+- [ ] M6: Resume & `FLOOD_WAIT` backoff test (offline dispatch/resume policy ready)
+- [ ] M7: Restore drill across Telegram, Home PC, and MEGA (offline verifier + [docs/RESTORE-DRILL.md](docs/RESTORE-DRILL.md) ready)
 
 ## Build instructions
 
