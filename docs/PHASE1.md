@@ -11,6 +11,19 @@ Aligned with milestones **M1–M7** and exit criteria in [DESIGN.md](DESIGN.md).
 
 *Exit criteria:* Green CI run on `smriti-setup` with `smriti-debug-apk` artifact and no committed credentials.
 
+## M2/M3 prep (no `api_id` needed)
+
+Foundations that do not need Telegram credentials or accounts, built ahead of
+the login spike so M4–M6 plug into tested code:
+
+- [x] SQLite catalog schema v1 (`assets`, `channel_messages`, `upload_queue`,
+      `download_queue`, `journal_meta`) with dedupe/idempotency uniqueness.
+- [x] Durable upload-queue state machine, exponential backoff, exact
+      `FLOOD_WAIT` retry time, crash-recovery reset to `PENDING`.
+- [x] Caption manifest v1 format/parse and streaming SHA-256 + deterministic
+      idempotency keys.
+- [x] JVM unit tests for the above, run in CI (`testDebugUnitTest`).
+
 ## M2. TDLib login spike
 
 - [ ] Obtain/build Android TDLib (`libtdjni.so` + `org.drinkless.tdlib` bindings) for target ABIs (`arm64-v8a`, optionally `x86_64`).
