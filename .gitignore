@@ -23,7 +23,8 @@ secrets.properties
 .env
 
 # TDLib session data — never commit
-tdlib/
+tdlib/*
+!tdlib/README.md
 *.session
 
 # OS / editor

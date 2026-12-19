@@ -1,0 +1,5 @@
+# Copy this file to local.properties (gitignored) and fill in your own values.
+# NEVER commit local.properties or real Telegram API credentials.
+sdk.dir=
+telegram.api_id=0
+telegram.api_hash=

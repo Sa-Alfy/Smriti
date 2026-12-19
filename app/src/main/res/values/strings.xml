@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Smriti</string>
+    <string name="hello_smriti">Hello, Smriti</string>
+    <string name="spike_status">Phase 1 spike scaffold ready for TDLib integration.</string>
+</resources>
