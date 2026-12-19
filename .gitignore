@@ -1,0 +1,32 @@
+# Android / Gradle
+.gradle/
+build/
+app/build/
+*/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# APK / AAB outputs
+*.apk
+*.aab
+*.ap_
+
+# Keystores and secrets — never commit
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+.env
+
+# TDLib session data — never commit
+tdlib/
+*.session
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
